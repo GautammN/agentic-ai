@@ -7,8 +7,8 @@ import streamlit as st
 import agent
 
 SAMPLE_QUESTIONS = [
-    "Flink vs Spark Structured Streaming",
-    "Kafka vs Pulsar for event streaming",
+    "Explain Spark Architecture",
+    "Cache vs Persist in Spark",
     "Change Data Capture vs Change Data Feed",
 ]
 
@@ -70,9 +70,9 @@ if question:
             st.write(text)
 
         try:
-            report, path = agent.run_agent(question, api_key=key_input.strip(), on_step=show_step)
-            status.update(label=f"Done in {len(steps)} tool calls", state="complete", expanded=False)
-            st.session_state.result = (report, path)
+            report, path, stats = agent.run_agent(question, api_key=key_input.strip(), on_step=show_step)
+            status.update(label=f"Done in {stats['seconds']:.1f} s", state="complete", expanded=False)
+            st.session_state.result = (report, path, stats)
         except agent.OffTopicError as e:
             status.update(label="Out of scope", state="complete", expanded=False)
             st.info(str(e))
@@ -84,7 +84,7 @@ if question:
 
 # Show the last result (kept in session so the download button doesn't wipe it)
 if st.session_state.result:
-    report, path = st.session_state.result
+    report, path, stats = st.session_state.result
     st.markdown(report)
     st.download_button(
         "Download report (.md)",
@@ -92,4 +92,5 @@ if st.session_state.result:
         file_name=os.path.basename(path),
         mime="text/markdown",
     )
+    st.caption(f"⏱ {agent.format_stats(stats)}")
     st.caption(f"Also saved as {os.path.basename(path)} in the reports folder.")

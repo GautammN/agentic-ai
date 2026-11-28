@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime
 
 import requests
@@ -197,15 +198,38 @@ def save_report(question: str, report: str) -> str:
     return path
 
 
+# ---------- Usage tracking: time and tokens across every model call ----------
+def new_stats() -> dict:
+    return {"seconds": 0.0, "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "model_calls": 0}
+
+
+def _chat(client, stats: dict | None, **kwargs):
+    """Call the model and add its token usage to stats."""
+    resp = client.chat.completions.create(**kwargs)
+    if stats is not None:
+        stats["model_calls"] += 1
+        usage = getattr(resp, "usage", None)
+        if usage:
+            for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                stats[key] += getattr(usage, key, 0) or 0
+    return resp
+
+
+def format_stats(stats: dict) -> str:
+    return (f"Response time: {stats['seconds']:.1f} s  |  "
+            f"Tokens: {stats['total_tokens']:,} "
+            f"({stats['prompt_tokens']:,} in, {stats['completion_tokens']:,} out)")
+
+
 # ---------- GUARDRAILS: enforced in code, around the model ----------
 class OffTopicError(Exception):
     """Raised when the question is not about data engineering."""
 
 
-def is_on_topic(client, question: str) -> bool:
+def is_on_topic(client, question: str, stats: dict | None = None) -> bool:
     """Cheap first model call that only classifies the question. Fails closed."""
-    resp = client.chat.completions.create(
-        model=MODEL, temperature=0,
+    resp = _chat(
+        client, stats, model=MODEL, temperature=0,
         messages=[
             {"role": "system", "content": TOPIC_GATE_PROMPT},
             {"role": "user", "content": f"Question to classify:\n<<<\n{question}\n>>>"},
@@ -230,12 +254,14 @@ def reveals_internals(text: str) -> bool:
 
 # ---------- THE AGENT LOOP ----------
 def run_agent(question: str, api_key: str | None = None, on_step=print):
-    """Run the agent. Calls on_step(text) for each action. Returns (report, saved_path)."""
+    """Run the agent. Calls on_step(text) for each action. Returns (report, saved_path, stats)."""
     reset_state()
+    stats = new_stats()
+    started = time.perf_counter()
     if len(question) > MAX_QUESTION_CHARS:
         raise OffTopicError(f"Please keep your question under {MAX_QUESTION_CHARS} characters.")
     client = Groq(api_key=api_key or os.environ["GROQ_API_KEY"])
-    if not is_on_topic(client, question):  # gate runs before any search or page read
+    if not is_on_topic(client, question, stats):  # gate runs before any search or page read
         raise OffTopicError(REFUSAL_MESSAGE)
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -247,8 +273,8 @@ def run_agent(question: str, api_key: str | None = None, on_step=print):
         if last_step:  # out of budget: forbid tools so the model must write its answer
             messages.append({"role": "user", "content":
                 "You are out of steps. Write the final report now from what you have found. Do not call tools."})
-        response = client.chat.completions.create(
-            model=MODEL, messages=messages, tools=TOOL_SCHEMAS,
+        response = _chat(
+            client, stats, model=MODEL, messages=messages, tools=TOOL_SCHEMAS,
             tool_choice="none" if last_step else "auto",
         )
         msg = response.choices[0].message
@@ -258,7 +284,8 @@ def run_agent(question: str, api_key: str | None = None, on_step=print):
             if reveals_internals(answer):  # never let internal details reach the user
                 raise OffTopicError(REFUSAL_MESSAGE)
             report = build_report(question, answer)
-            return report, save_report(question, report)
+            stats["seconds"] = time.perf_counter() - started
+            return report, save_report(question, report), stats
 
         # remember what the model asked for
         messages.append({
@@ -290,8 +317,9 @@ def run_agent(question: str, api_key: str | None = None, on_step=print):
 if __name__ == "__main__":
     topic = " ".join(sys.argv[1:]) or "Kafka vs Pulsar for streaming ingestion"
     try:
-        report_text, path = run_agent(topic)
+        report_text, path, run_stats = run_agent(topic)
         print("\n=== FINAL ANSWER ===\n" + report_text)
+        print(format_stats(run_stats))
         print(f"Saved to: {path}")
     except OffTopicError as e:
         print(e)
