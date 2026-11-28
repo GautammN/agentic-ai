@@ -5,9 +5,13 @@ import streamlit as st
 
 import agent
 
-st.set_page_config(page_title="DE Research Agent", page_icon="🔎", layout="wide")
-st.title("🔎 Data Engineering Research Agent")
-st.caption("Searches the web, reads pages, and writes a sourced report. Free Groq API.")
+SAMPLE_QUESTIONS = [
+    "Flink vs Spark Structured Streaming",
+    "Kafka vs Pulsar for event streaming",
+    "Change Data Capture vs Change Data Feed",
+]
+
+st.set_page_config(page_title="DE Research Agent", page_icon="🔎", layout="centered")
 
 # --- Sidebar: API key stays in the browser session, never in code or files ---
 with st.sidebar:
@@ -24,19 +28,39 @@ with st.sidebar:
         f"{agent.MAX_STEPS} steps."
     )
 
-question = st.text_input(
-    "Research question",
-    placeholder="e.g. Flink vs Spark Structured Streaming for exactly-once processing",
-)
-run = st.button("Research", type="primary", disabled=not question.strip())
+if "result" not in st.session_state:
+    st.session_state.result = None  # (report, path) of the last run
 
-if run:
+
+def pick_sample(q: str) -> None:
+    st.session_state.pending = q
+
+
+# st.chat_input is the ChatGPT/Claude-style box: Enter or the arrow on the right sends it.
+typed = st.chat_input("Ask a data engineering research question...")
+question = (typed or st.session_state.pop("pending", None) or "").strip()
+
+st.title("🔎 Data Engineering Research Agent")
+st.caption("Searches the web, reads pages, and writes a sourced report. Free Groq API.")
+
+# Clickable sample questions, only shown before the first question
+if not question and st.session_state.result is None:
+    st.write("Try one of these:")
+    cols = st.columns(len(SAMPLE_QUESTIONS))
+    for i, (col, q) in enumerate(zip(cols, SAMPLE_QUESTIONS)):
+        col.button(q, key=f"sample_{i}", on_click=pick_sample, args=(q,), use_container_width=True)
+
+if question:
     if not key_input.strip():
         st.error("Enter your Groq API key in the sidebar first.")
         st.stop()
 
     agent.MODEL = model.strip() or agent.MODEL
+    st.session_state.result = None
     steps: list[str] = []
+
+    with st.chat_message("user"):
+        st.write(question)
 
     with st.status("Agent is working...", expanded=True) as status:
         def show_step(text: str) -> None:
@@ -44,13 +68,16 @@ if run:
             st.write(text)
 
         try:
-            report, path = agent.run_agent(question.strip(), api_key=key_input.strip(), on_step=show_step)
+            report, path = agent.run_agent(question, api_key=key_input.strip(), on_step=show_step)
             status.update(label=f"Done in {len(steps)} tool calls", state="complete", expanded=False)
+            st.session_state.result = (report, path)
         except Exception as e:
             status.update(label="Failed", state="error")
             st.error(f"{type(e).__name__}: {e}")
-            st.stop()
 
+# Show the last result (kept in session so the download button doesn't wipe it)
+if st.session_state.result:
+    report, path = st.session_state.result
     st.markdown(report)
     st.download_button(
         "Download report (.md)",
