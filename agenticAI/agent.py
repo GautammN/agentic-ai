@@ -21,11 +21,11 @@ from ddgs import DDGS
 from groq import Groq
 
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")  # change if Groq retires it
-MAX_STEPS = 8  # safety limit so the agent can never loop forever
+MAX_STEPS = 10 # safety limit so the agent can never loop forever
 
 SYSTEM_PROMPT = """You are a research assistant for data engineers, focused on
 data streaming (Kafka, Flink, Spark Structured Streaming, Pulsar, Kinesis, Debezium, etc).
-Work like this: search the web, read the 2-3 most relevant pages, then write a short
+Work like this: do at most 2 searches, read at most 3 pages, then write a short
 report with: Summary, Key points, Trade-offs, and Sources (URLs).
 Only state facts you found in the pages. Finally call save_report with the report,
 then reply with the report text."""
@@ -96,8 +96,13 @@ def run_agent(question: str) -> None:
     ]
 
     for step in range(1, MAX_STEPS + 1):
+        last_step = step == MAX_STEPS
+        if last_step:  # out of budget: forbid tools so the model must write its answer
+            messages.append({"role": "user", "content":
+                "You are out of steps. Write the final report now from what you have found. Do not call tools."})
         response = client.chat.completions.create(
-            model=MODEL, messages=messages, tools=TOOL_SCHEMAS, tool_choice="auto"
+            model=MODEL, messages=messages, tools=TOOL_SCHEMAS,
+            tool_choice="none" if last_step else "auto",
         )
         msg = response.choices[0].message
 
