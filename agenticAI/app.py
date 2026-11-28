@@ -1,5 +1,6 @@
 """Web UI for the research agent.  Run with:  streamlit run app.py"""
 import os
+import traceback
 
 import streamlit as st
 
@@ -21,11 +22,6 @@ with st.sidebar:
         type="password",
         value=os.environ.get("GROQ_API_KEY", ""),
         help="Free key from console.groq.com/keys",
-    )
-    model = st.text_input("Model", value=agent.MODEL)
-    st.markdown(
-        f"**Limits:** {agent.MAX_SEARCHES} searches, {agent.MAX_READS} page reads, "
-        f"{agent.MAX_STEPS} steps."
     )
 
 if "result" not in st.session_state:
@@ -55,7 +51,6 @@ if question:
         st.error("Enter your Groq API key in the sidebar first.")
         st.stop()
 
-    agent.MODEL = model.strip() or agent.MODEL
     st.session_state.result = None
     steps: list[str] = []
 
@@ -71,9 +66,14 @@ if question:
             report, path = agent.run_agent(question, api_key=key_input.strip(), on_step=show_step)
             status.update(label=f"Done in {len(steps)} tool calls", state="complete", expanded=False)
             st.session_state.result = (report, path)
-        except Exception as e:
-            status.update(label="Failed", state="error")
-            st.error(f"{type(e).__name__}: {e}")
+        except agent.OffTopicError as e:
+            status.update(label="Out of scope", state="complete", expanded=False)
+            st.info(str(e))
+        except Exception:
+            # Technical details go to the developer's terminal only, never to the screen.
+            traceback.print_exc()
+            status.update(label="Something went wrong", state="error")
+            st.error("Sorry, something went wrong. Please check your API key and try again in a moment.")
 
 # Show the last result (kept in session so the download button doesn't wipe it)
 if st.session_state.result:
@@ -85,4 +85,4 @@ if st.session_state.result:
         file_name=os.path.basename(path),
         mime="text/markdown",
     )
-    st.caption(f"Also saved on disk: {path}")
+    st.caption(f"Also saved as {os.path.basename(path)} in the reports folder.")
