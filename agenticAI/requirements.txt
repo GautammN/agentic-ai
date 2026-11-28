@@ -2,3 +2,4 @@ groq
 ddgs
 requests
 beautifulsoup4
+streamlit
