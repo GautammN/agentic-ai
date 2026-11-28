@@ -1,0 +1,20 @@
+# Virtual environment (recreate with: pip install -r requirements.txt)
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets: never commit API keys
+.env
+*.env
+
+# Generated reports (remove this line if you want to keep them in the repo)
+reports/
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
