@@ -93,13 +93,34 @@ Notes:
 - The index is cached in `knowledge/.index_cache.json`. New or changed PDFs are re-read automatically.
 - The few passages that match a question are sent to the model provider. Don't use confidential documents.
 
+## Deploying to Streamlit Community Cloud
+
+1. Push the project to a GitHub repository (do not commit `knowledge/`, `.venv/` or any secrets).
+2. On https://share.streamlit.io choose the repo, branch `main` and main file `app.py`. Under *Advanced settings* pick Python 3.12.
+3. Open the app's **Secrets** and add:
+   ```toml
+   GROQ_API_KEY = "your-key"        # used only on the server, never shown to visitors
+   SESSION_LIMIT = 5                # questions per visitor session (0 = unlimited)
+   DAILY_LIMIT = 100                # questions per day across all visitors (0 = unlimited)
+   APP_ACCESS_CODE = "choose-one"   # optional: visitors must enter this code to use your key
+   ```
+4. Visitors can use the app without a key. They can also paste their own free Groq key in the sidebar, which has no demo limits.
+
+The stored key is read with `st.secrets` and is never placed in a page widget, so it is not sent to visitors' browsers. The limits protect your free quota from being used up by strangers.
+
+To run locally with a stored key, put the same lines in `.streamlit/secrets.toml` (already in `.gitignore`).
+
+> If you deploy a public app, don't ship documents you don't have the right to share: the app shows passages from the files in `knowledge/`.
+
 ## Configuration
 
 | Setting | Where | Default |
 |---|---|---|
-| Groq API key | Sidebar, or `GROQ_API_KEY` environment variable | none |
+| Groq API key | Streamlit secret `GROQ_API_KEY`, or typed in the sidebar | none |
+| Demo limits | Streamlit secrets `SESSION_LIMIT`, `DAILY_LIMIT` | 5 per session, 100 per day |
+| Access code | Streamlit secret `APP_ACCESS_CODE` | none (off) |
 | Model | `GROQ_MODEL` environment variable | `openai/gpt-oss-120b` |
-| Limits | Constants at the top of `agent.py` | 12 steps, 3 web searches, 3 page reads, 3 document searches |
+| Agent limits | Constants at the top of `agent.py` | 12 steps, 3 web searches, 3 page reads, 3 document searches |
 
 Free-tier model names change over time. If you get a "model not found" error, set `GROQ_MODEL` to a current model that supports tool use (see the Groq docs for the list).
 

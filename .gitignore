@@ -1,4 +1,4 @@
-# Virtual environment (recreate with: pip install -r requirements.txt)
+# Virtual environment (recreate with: python -m pip install -r requirements.txt)
 .venv/
 venv/
 
@@ -9,9 +9,11 @@ __pycache__/
 # Secrets: never commit API keys
 .env
 *.env
+.streamlit/secrets.toml
 
-# Generated reports (remove this line if you want to keep them in the repo)
+# Generated reports and your private documents
 reports/
+agenticAI/knowledge/.index_cache.json
 
 # Editor / OS files
 .vscode/
