@@ -23,6 +23,13 @@ with st.sidebar:
         value=os.environ.get("GROQ_API_KEY", ""),
         help="Free key from console.groq.com/keys",
     )
+    with st.spinner("Indexing your documents..."):
+        kb = agent.get_kb()
+    st.caption(f"📚 {kb.docs} document(s) loaded")
+    if kb.skipped:
+        with st.expander(f"{len(kb.skipped)} file(s) skipped"):
+            for s in kb.skipped:
+                st.write(s)
 
 if "result" not in st.session_state:
     st.session_state.result = None  # (report, path) of the last run

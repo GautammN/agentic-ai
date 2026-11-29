@@ -3,3 +3,5 @@ ddgs
 requests
 beautifulsoup4
 streamlit
+pypdf
+rank-bm25
