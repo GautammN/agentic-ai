@@ -4,8 +4,7 @@ A small agentic AI that researches **data engineering** questions (streaming, pi
 
 Built to learn how agents work: the agent loop is written by hand in about 100 lines, with no agent framework hiding it. Everything runs on free tools.
 
-<!-- Add a screenshot of the app here:
-![App screenshot](docs/screenshot.png) -->
+[App screenshot](docs/screenshot.png)
 
 ## Features
 
