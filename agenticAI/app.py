@@ -74,6 +74,12 @@ with st.sidebar:
         code_in = st.text_input("Access code", type="password")
         authorised = hmac.compare_digest(code_in.encode(), str(access_code).encode())
 
+    simple = st.toggle(
+        "Explain in simple language",
+        value=False,
+        help="Easy words and everyday examples, as if explaining to a child.",
+    )
+
     with st.spinner("Indexing your documents..."):
         kb = agent.get_kb()
     st.caption(f"📚 {kb.docs} document(s) loaded")
@@ -145,7 +151,7 @@ if question:
             st.write(text)
 
         try:
-            report, path, stats = agent.run_agent(question, api_key=api_key, on_step=show_step)
+            report, path, stats = agent.run_agent(question, api_key=api_key, on_step=show_step, simple=simple)
             status.update(label=f"Done in {stats['seconds']:.1f} s", state="complete", expanded=False)
             st.session_state.result = (report, path, stats)
         except agent.OffTopicError as e:
