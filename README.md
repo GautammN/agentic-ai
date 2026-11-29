@@ -4,7 +4,11 @@ A small agentic AI that researches **data engineering** questions (streaming, pi
 
 Built to learn how agents work: the agent loop is written by hand in about 100 lines, with no agent framework hiding it. Everything runs on free tools.
 
-[App screenshot](docs/screenshot.png)
+**Live demo:** https://agentic-ai-gn.streamlit.app/
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://agentic-ai-gn.streamlit.app/)
+
+![App screenshot](docs/screenshot.png)
 
 ## Features
 
