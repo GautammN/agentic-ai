@@ -10,8 +10,8 @@ import streamlit as st
 import agent
 
 SAMPLE_QUESTIONS = [
-    "Flink vs Spark Structured Streaming",
-    "Kafka vs Pulsar for event streaming",
+    "Explain Spark Architecture",
+    "What is Delta Lake",
     "Change Data Capture vs Change Data Feed",
 ]
 
