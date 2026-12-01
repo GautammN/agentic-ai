@@ -161,4 +161,4 @@ reports/          generated reports (not committed)
 
 ## License
 
-Add a license of your choice (for example MIT) before sharing the code publicly.
+MIT License
