@@ -146,19 +146,6 @@ reports/          generated reports (not committed)
 - "Passages retrieved" in the Sources section means the text was given to the model, not that every passage was used.
 - Search comes from DuckDuckGo through the `ddgs` package and can occasionally return nothing. Retry in that case.
 
-## Ideas for next steps
-
-- Embeddings for better document search
-- More tools (arXiv, GitHub search)
-- A self-check step that flags unsupported claims in the draft
-- A list of past reports in the sidebar
-
-## Security
-
-- Never commit API keys. The app takes the key from the sidebar or an environment variable.
-- `.gitignore` excludes `.venv/`, `.env`, `reports/` and `knowledge/`.
-- If a key is ever pasted somewhere public, revoke it in the Groq console and create a new one.
-
 ## License
 
 MIT License
